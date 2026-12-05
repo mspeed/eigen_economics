@@ -15,7 +15,8 @@ from dataclasses import dataclass, field
 
 START_PERIOD = "1995"  # earliest data requested
 
-# ISO3 -> (ISO2, name). Top 20 by 2026 nominal GDP (IMF WEO Oct 2026).
+# ISO3 -> (ISO2, name). Top 20 by 2026 nominal GDP (IMF WEO Oct 2026), minus the two
+# in DROPPED_COUNTRIES below.
 COUNTRIES: dict[str, tuple[str, str]] = {
     "USA": ("US", "United States"),
     "CHN": ("CN", "China"),
@@ -24,7 +25,6 @@ COUNTRIES: dict[str, tuple[str, str]] = {
     "GBR": ("GB", "United Kingdom"),
     "IND": ("IN", "India"),
     "FRA": ("FR", "France"),
-    "RUS": ("RU", "Russia"),
     "ITA": ("IT", "Italy"),
     "BRA": ("BR", "Brazil"),
     "CAN": ("CA", "Canada"),
@@ -35,8 +35,14 @@ COUNTRIES: dict[str, tuple[str, str]] = {
     "TUR": ("TR", "Türkiye"),
     "IDN": ("ID", "Indonesia"),
     "NLD": ("NL", "Netherlands"),
-    "SAU": ("SA", "Saudi Arabia"),
     "CHE": ("CH", "Switzerland"),
+}
+
+# Left out for now: too many gaps (no OECD CLI, core CPI, 10y yield or equities, and
+# patchy everything else since 2022). Move back into COUNTRIES to re-include.
+DROPPED_COUNTRIES: dict[str, tuple[str, str]] = {
+    "RUS": ("RU", "Russia"),
+    "SAU": ("SA", "Saudi Arabia"),
 }
 
 # Euro-area members share the ECB policy rate (BIS code XM).

@@ -1,6 +1,7 @@
 # Eigen-economies: data pipeline
 
-Pulls 13 macro indicators for the 20 largest economies straight from the IMF, OECD and BIS
+Pulls 13 macro indicators for 18 of the 20 largest economies (Russia and Saudi Arabia are
+left out for now, see `DROPPED_COUNTRIES` in `eigen/config.py`) straight from the IMF, OECD and BIS
 (no DBnomics, which has gone stale), and builds:
 
 - a **quarterly panel** (country × quarter × indicator) of complete quarters, for fitting the
@@ -73,8 +74,6 @@ All settings (countries, indicators, sources, priorities, scaling) are in `eigen
 
 ## Expected gaps
 
-- **Saudi Arabia, Russia:** thin OECD coverage, so expect WEO annual fallbacks and no CLI, core
-  CPI, 10-year yield or equity series.
 - **Credit gap and house prices** lag by about 2 quarters at the BIS.
 - **India unemployment:** monthly only since 2025; earlier years come from WEO.
 

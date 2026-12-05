@@ -46,7 +46,7 @@ def bis_csv(areas, periods, value_fn, area_col="REF_AREA"):
 
 
 def imf_json(code, value_fn):
-    vals = {c: {str(y): value_fn(c, y) for y in range(2000, 2031)} for c in ISO3 + ["ARG"]}
+    vals = {c: {str(y): value_fn(c, y) for y in range(2000, 2031)} for c in ISO3 + ["ARG", "SAU", "RUS"]}
     return json.dumps({"values": {code: vals}, "api": {"version": "1"}})
 
 
@@ -55,7 +55,7 @@ def noise(scale=1.0, loc=0.0):
 
 
 def fake_routes(url: str) -> tuple[int, str]:
-    oecd_areas = [c for c in ISO3 if c not in ("SAU", "RUS")]  # pretend OECD lacks these
+    oecd_areas = [c for c in ISO3 if c != "IDN"]  # pretend OECD lacks Indonesia
     if "DF_QNA" in url:
         return 200, oecd_csv(oecd_areas, quarters(), noise(2, 2))
     if "DF_CLI" in url:
@@ -143,9 +143,11 @@ def test_end_to_end(run):
 
     # euro members get the ECB rate, flagged as such
     assert b.provenance.loc[("DEU", pd.Period("2025Q2", freq="Q")), "policy_rate"] == "bis_policy[XM]"
-    # Saudi GDP falls back to annual WEO
-    assert b.provenance.loc[("SAU", pd.Period("2025Q2", freq="Q")), "gdp_growth"] == "imf_gdp"
-    assert b.provenance.loc[("SAU", pd.Period("2026Q2", freq="Q")), "gdp_growth"] == "imf_gdp~est"
+    # Indonesia's GDP falls back to annual WEO
+    assert b.provenance.loc[("IDN", pd.Period("2025Q2", freq="Q")), "gdp_growth"] == "imf_gdp"
+    assert b.provenance.loc[("IDN", pd.Period("2026Q2", freq="Q")), "gdp_growth"] == "imf_gdp~est"
+    # dropped countries never reach the panel, even though the IMF returns them
+    assert not {"RUS", "SAU"} & set(b.panel.index.get_level_values("country"))
     # Switzerland unemployment from the quarterly dataset
     assert b.provenance.loc[("CHE", pd.Period("2025Q2", freq="Q")), "unemployment"] == "oecd_unemp_q"
     # CPI: 2018 dataset preferred where present, 1999 fills older history
@@ -163,7 +165,7 @@ def test_end_to_end(run):
     assert live.loc[("USA", "cpi_headline"), "period"] == "2026-10"
     # WEO projections (2027+) never used
     assert live.loc[("USA", "current_account"), "period"] == "2026"
-    assert b.live_row.shape == (20, 13)
+    assert b.live_row.shape == (len(COUNTRIES), 13)
 
 
 def test_build_writes_outputs(run):
@@ -175,7 +177,7 @@ def test_build_writes_outputs(run):
               "live_table.csv", "live_row.csv"]:
         assert (out / f).exists(), f
     md = (args.data_dir / "coverage.md").read_text()
-    assert "Saudi Arabia" in md and "FAILED" in md
+    assert "Indonesia" in md and "FAILED" in md and "Saudi Arabia" not in md
 
 
 def test_cache_prevents_refetch(run):
@@ -205,3 +207,39 @@ def test_derive_and_quarterly():
     assert pd.Period("2021Q4", freq="Q") not in q.index
     a = panel.to_quarterly(pd.Series([1.0], index=pd.PeriodIndex(["2024"], freq="Y")), "A")
     assert len(a) == 4
+
+
+class ScriptedSession:
+    """Serves a fixed sequence of (status, body) responses."""
+
+    def __init__(self, responses):
+        self.headers, self.responses, self.calls = {}, list(responses), 0
+
+    def get(self, url, params=None, headers=None, timeout=None):
+        self.calls += 1
+        status, text = self.responses.pop(0)
+        return SimpleNamespace(status_code=status, text=text, url=url, headers={})
+
+
+def _primed_fetcher(tmp_path, responses):
+    from eigen.http import Fetcher
+    f = Fetcher(tmp_path, session=ScriptedSession([(200, "old body")]), pause=0)
+    f.get("oecd", "s1", "http://x")  # archive a copy
+    return Fetcher(tmp_path, refresh=True, pause=0, session=ScriptedSession(responses))
+
+
+def test_bad_key_is_not_masked_by_cache(tmp_path):
+    from eigen.http import FetchError
+    for resp in [(400, "bad key"), (404, "NoRecordsFound")]:
+        f = _primed_fetcher(tmp_path, [resp])
+        with pytest.raises(FetchError):
+            f.get("oecd", "s1", "http://x")
+        assert f.session.calls == 1 and not f.stale
+
+
+def test_transient_failure_uses_cache_and_flags_it(tmp_path, monkeypatch):
+    import eigen.http as http_mod
+    monkeypatch.setattr(http_mod.time, "sleep", lambda s: None)
+    f = _primed_fetcher(tmp_path, [(503, "")] * 4)
+    body, from_cache = f.get("oecd", "s1", "http://x")
+    assert body == "old body" and from_cache and "HTTP 503" in f.stale["s1"]

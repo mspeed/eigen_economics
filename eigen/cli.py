@@ -32,8 +32,12 @@ def cmd_fetch(args) -> pd.DataFrame:
                 raise FetchError("query worked but no rows for our countries")
             store.upsert(args.data_dir, s, rows)
             status, latest = "ok", rows["period"].max()
+            stale = [why for sid, why in f.stale.items() if sid == s.id or sid.startswith(s.id + "_")]
+            if stale:
+                status = f"STALE: {stale[0]}"
         except Exception as e:  # keep going; one bad key shouldn't stop the run
-            rows, status, latest = pd.DataFrame(columns=["area"]), f"FAILED: {e}"[:160], ""
+            # Observations from earlier runs stay in the store; the build will use them.
+            rows, status, latest = pd.DataFrame(columns=["area"]), f"FAILED: {e}"[:200], ""
         results.append({"series_id": s.id, "status": status, "rows": len(rows),
                         "countries": rows["area"].nunique(), "latest": latest})
         print(f"  {s.id:<16} {status[:70]:<70} {len(rows):>7} rows  latest {latest}")
