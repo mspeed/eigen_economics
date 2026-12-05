@@ -1,4 +1,4 @@
-# Eigen-economies: data pipeline
+# Eigen-economies
 
 Pulls 13 macro indicators for 18 of the 20 largest economies (Russia and Saudi Arabia are
 left out for now, see `DROPPED_COUNTRIES` in `eigen/config.py`) straight from the IMF, OECD and BIS
@@ -14,13 +14,13 @@ left out for now, see `DROPPED_COUNTRIES` in `eigen/config.py`) straight from th
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m eigen run          # fetch + build (~20 API calls, a few minutes)
+python -m eigen run          # fetch + build + analyse (~20 API calls, about a minute)
 ```
 
 Optional: `export FRED_API_KEY=...` (free key from fred.stlouisfed.org) adds a fallback for
 10-year yields.
 
-Other commands: `python -m eigen fetch`, `python -m eigen build`,
+Other commands: `python -m eigen fetch`, `python -m eigen build`, `python -m eigen analyse`,
 `python -m eigen fetch --only cpi_core --refresh` (retry one indicator).
 
 ## Outputs (in `data/`)
@@ -35,6 +35,22 @@ Other commands: `python -m eigen fetch`, `python -m eigen build`,
 | `coverage.md` | fetch results, freshness grid and completeness. **Read this after every run** |
 | `tidy/observations.csv` | every observation, long format |
 | `raw/…` | every download, timestamped and never overwritten, so data vintages build up for later point-in-time work |
+
+## Analysis outputs (in `data/analysis/`)
+
+A rolling PCA: one fit per quarter on the previous 20 quarters, pooled across countries. Settings
+are in `ANALYSIS` in `eigen/config.py`; the method is described at the top of `eigen/analysis.py`.
+
+| file | what |
+|---|---|
+| `summary.md` | latest fit: spectrum, each eigen-economy's strong ingredients, top and bottom countries now. **Start here** |
+| `loadings.csv` | every fit's recipe: window × component × indicator |
+| `spectrum.csv` | singular values, variance shares, and `degenerate_with_next` (pairs that may blur or swap) |
+| `drift.csv` | per window and component: match with the previous window, angle vs a year ago and vs today |
+| `drift_cross.csv` | cosine of each component with every *other* component a year earlier ("is 2 turning into 3?") |
+| `trajectory_rolling.csv` | each country's weights at each quarter, on that quarter's own fit |
+| `scores_latest_fit.csv` | each country's whole history on today's fit (comparable across time) |
+| `live_scores.csv` | the live table projected onto today's fit, with how many indicators were missing |
 
 ## Indicators and sources
 
@@ -60,9 +76,10 @@ projections (future years) are never used.
 
 ## When a series fails
 
-The pipeline was tested offline against simulated responses, not the live APIs, so a few keys
-may need adjusting on the first run. A failure doesn't stop the run: it shows as `FAILED` in the
-console and in `coverage.md`.
+Every series fetched on the first live run (5 Dec 2026). A failure doesn't stop the run: it shows as
+`FAILED` in the console and in `coverage.md`, and observations from earlier runs stay in use. A
+series that hit a transient error (network, 429, 5xx) and fell back to its last download shows as
+`STALE`.
 
 To fix an OECD key: find the dataset in [OECD Data Explorer](https://data-explorer.oecd.org),
 select the filters, click **Developer API**, and copy the part of the URL after the dataflow
@@ -74,7 +91,11 @@ All settings (countries, indicators, sources, priorities, scaling) are in `eigen
 
 ## Expected gaps
 
-- **Credit gap and house prices** lag by about 2 quarters at the BIS.
+- **Credit gap and house prices** lag by 2–3 quarters at the BIS.
+- **Core CPI:** none for China, India, Brazil or Indonesia; Australia only from 2025.
+- **OECD leading indicator:** none for the Netherlands or Switzerland.
+- **10-year yield:** none for Türkiye; Indonesia stops at Dec 2024; Mexico is partial.
+- **Japan policy rate:** the BIS has none for Apr 2013–Aug 2016 (monetary-base targeting).
 - **India unemployment:** monthly only since 2025; earlier years come from WEO.
 
 ## Using it from Claude Code

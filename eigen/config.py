@@ -150,3 +150,15 @@ SERIES: list[Series] = [
 
 # Indicators that are national for euro members but area-wide at source.
 AREA_OVERRIDES = {"policy_rate": {c: "XM" for c in EURO_AREA}}
+
+# Rolling PCA (eigen/analysis.py). Pooled across countries, in levels: we want to say
+# what kind of economy each country is, not just how it differs from its own normal.
+ANALYSIS = {
+    "window_quarters": 20,  # 5 years x 18 countries ~ 360 rows per fit
+    "n_components": 5,  # eigen-economies tracked over time
+    "max_missing_per_row": 4,  # rows with more gaps are left out of the fit
+    "first_window_end": "1999Q4",
+    # Quarters per effectively independent observation, for the blur test
+    # (successive quarters of one country are strongly autocorrelated).
+    "autocorr_quarters": 4,
+}

@@ -9,13 +9,15 @@ allowed-tools: Bash(python -m eigen *) Bash(pip install -r requirements.txt) Bas
 Run from the repository root.
 
 1. If imports fail, run `pip install -r requirements.txt`.
-2. Run `python -m eigen run`. This fetches every series (cached for 24 hours) and builds the outputs.
+2. Run `python -m eigen run`. This fetches every series (cached for 24 hours), builds the panel and runs the rolling PCA (`python -m eigen analyse` reruns just that).
    - Add `--refresh` to ignore the cache. The OECD allows about 60 downloads an hour, so don't refresh repeatedly.
    - Use `python -m eigen fetch --only <series_id or indicator> --refresh` to retry a single series.
 3. Read `data/coverage.md` and report back:
    - any `FAILED` series and the error;
    - countries or indicators that are missing or more than 2 quarters stale;
-   - where fallbacks (`*`) were used.
+   - where fallbacks (`*`) were used;
+   - any `STALE` series (an old download was reused after a transient error).
+4. If asked about the eigen-economies themselves, read `data/analysis/summary.md`.
 
 ## If every request fails with connection or proxy errors
 
@@ -45,5 +47,6 @@ Fix the key, re-fetch only that series, and run `pytest -q` before finishing.
 - `data/panel/live_row.csv`: latest values carried forward. Project onto the fit with this.
 - `data/panel/provenance.csv`: source of every cell.
 - `data/panel/live_table.csv`: latest value, period and age per country × indicator.
+- `data/analysis/`: rolling PCA outputs; `summary.md` first.
 
 Settings (countries, indicators, sources, priorities, scaling) live in `eigen/config.py`.

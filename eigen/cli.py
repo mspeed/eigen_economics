@@ -2,7 +2,8 @@
 
   fetch    download every series (cached for 24h; --refresh to force)
   build    turn stored observations into the quarterly panel + live table
-  run      fetch then build (the usual one)
+  analyse  rolling PCA on the panel: eigen-economies, drift, country weights
+  run      fetch, build, then analyse (the usual one)
 """
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import panel, report, store
+from . import analysis, panel, report, store
 from .config import SERIES
 from .http import FetchError, Fetcher
 from .sources import fetch_series
@@ -63,10 +64,15 @@ def cmd_build(args, fetch_log: pd.DataFrame | None = None) -> None:
     print(f"Coverage report → {rep}")
 
 
+def cmd_analyse(args) -> None:
+    out = analysis.run(args.data_dir)
+    print(f"Analysis → {out}/ (start with summary.md)")
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="eigen", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["fetch", "build", "run"])
+    p.add_argument("command", choices=["fetch", "build", "analyse", "run"])
     p.add_argument("--data-dir", type=Path, default=Path("data"))
     p.add_argument("--refresh", action="store_true", help="ignore the 24h cache")
     p.add_argument("--max-age", type=float, default=24, help="cache age in hours")
@@ -81,5 +87,8 @@ def main(argv=None) -> None:
         fl = cmd_fetch(args)
         if args.command == "run":
             cmd_build(args, fl)
-    else:
+            cmd_analyse(args)
+    elif args.command == "build":
         cmd_build(args)
+    else:
+        cmd_analyse(args)
