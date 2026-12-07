@@ -74,6 +74,17 @@ def scale(values: pd.Series | float, transform: str):
     raise ValueError(transform)
 
 
+def unscale(values: pd.Series | float, transform: str):
+    """Inverse of `scale`: back to natural units (%, index points, ...)."""
+    if transform == "none":
+        return values
+    if transform == "slog":
+        return np.sign(values) * np.expm1(np.abs(values))
+    if transform == "minus100":
+        return values + 100
+    raise ValueError(transform)
+
+
 @dataclass
 class Built:
     panel_raw: pd.DataFrame  # indicator units, index (country, quarter)

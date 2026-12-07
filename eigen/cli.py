@@ -3,7 +3,8 @@
   fetch    download every series (cached for 24h; --refresh to force)
   build    turn stored observations into the quarterly panel + live table
   analyse  rolling PCA on the panel: eigen-economies, drift, country weights
-  run      fetch, build, then analyse (the usual one)
+  archetypes  fixed archetypal analysis: corner types and % mixtures per country
+  run      fetch, build, analyse, then archetypes (the usual one)
 """
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import analysis, panel, report, store
+from . import analysis, archetypes, panel, report, store
 from .config import SERIES
 from .http import FetchError, Fetcher
 from .sources import fetch_series
@@ -69,10 +70,15 @@ def cmd_analyse(args) -> None:
     print(f"Analysis → {out}/ (start with summary.md)")
 
 
+def cmd_archetypes(args) -> None:
+    out = archetypes.run(args.data_dir)
+    print(f"Archetypes → {out}/ (start with summary.md)")
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="eigen", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["fetch", "build", "analyse", "run"])
+    p.add_argument("command", choices=["fetch", "build", "analyse", "archetypes", "run"])
     p.add_argument("--data-dir", type=Path, default=Path("data"))
     p.add_argument("--refresh", action="store_true", help="ignore the 24h cache")
     p.add_argument("--max-age", type=float, default=24, help="cache age in hours")
@@ -88,7 +94,10 @@ def main(argv=None) -> None:
         if args.command == "run":
             cmd_build(args, fl)
             cmd_analyse(args)
+            cmd_archetypes(args)
     elif args.command == "build":
         cmd_build(args)
-    else:
+    elif args.command == "analyse":
         cmd_analyse(args)
+    else:
+        cmd_archetypes(args)

@@ -14,13 +14,13 @@ left out for now, see `DROPPED_COUNTRIES` in `eigen/config.py`) straight from th
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m eigen run          # fetch + build + analyse (~20 API calls, about a minute)
+python -m eigen run          # fetch + build + analyse + archetypes (about 2 minutes)
 ```
 
 Optional: `export FRED_API_KEY=...` (free key from fred.stlouisfed.org) adds a fallback for
 10-year yields.
 
-Other commands: `python -m eigen fetch`, `python -m eigen build`, `python -m eigen analyse`,
+Other commands: `python -m eigen fetch`, `python -m eigen build`, `python -m eigen analyse`, `python -m eigen archetypes`,
 `python -m eigen fetch --only cpi_core --refresh` (retry one indicator).
 
 ## Outputs (in `data/`)
@@ -51,6 +51,21 @@ are in `ANALYSIS` in `eigen/config.py`; the method is described at the top of `e
 | `trajectory_rolling.csv` | each country's weights at each quarter, on that quarter's own fit |
 | `scores_latest_fit.csv` | each country's whole history on today's fit (comparable across time) |
 | `live_scores.csv` | the live table projected onto today's fit, with how many indicators were missing |
+
+## Archetype outputs (in `data/archetypes/`)
+
+One fixed archetypal analysis over the whole history: a few corner types, with every
+country-quarter a blend of them in percentages that add to 100%. Settings are in `ARCHETYPES` in
+`eigen/config.py`; the method is described at the top of `eigen/archetypes.py`.
+
+| file | what |
+|---|---|
+| `summary.md` | each archetype's profile (natural units and σ), which real country-quarters it is made of, and every country's mixture now. **Start here** |
+| `elbow.csv` | variance explained for k = 2–8 archetypes, and which k was used |
+| `profiles.csv` | archetype × indicator, as z-score and in natural units |
+| `composition.csv` | the real country-quarters each archetype is a blend of |
+| `weights.csv` | every country-quarter's mixture since 1995, plus `unusual` (how badly any mix fits) |
+| `live_weights.csv` | the live table's mixtures today |
 
 ## Indicators and sources
 

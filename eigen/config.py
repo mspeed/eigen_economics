@@ -162,3 +162,19 @@ ANALYSIS = {
     # (successive quarters of one country are strongly autocorrelated).
     "autocorr_quarters": 4,
 }
+
+# Archetypal analysis (eigen/archetypes.py): one fixed fit over the whole history, so a
+# country's percentages are comparable across decades.
+ARCHETYPES = {
+    # 5 rather than the elbow (4): the curve is smooth, and the 5th corner is a distinct,
+    # readable type (the credit boom). Set "auto" to take the elbow instead.
+    "n_archetypes": 5,
+    # Cap z-scores at ±3σ: corners sit at extremes, and uncapped, single crisis quarters
+    # (Indonesia 1998) each claim a whole archetype.
+    "clip_sigma": 3.0,
+    "k_min": 2,
+    "k_max": 8,
+    "restarts_scan": 5,  # per k while scanning
+    "restarts_final": 20,  # for the chosen k
+    "seed": 0,  # fixed, so reruns on the same data give the same archetypes
+}
